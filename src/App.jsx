@@ -208,10 +208,35 @@ const siteStorageKey = "retail-pdp-temporary-site";
 const defaultSiteDraft = {
   form: samples.womenwear,
   tone: "专业可信",
-  imageUrl: "/generated/image2-1782386965106-wide.png",
+  imageUrl: assetHref("generated/image2-1782386965106-wide.png"),
   generatedAt: "临时预览",
   output: null,
 };
+
+function routeHref(path = "") {
+  const base = import.meta.env.BASE_URL || "/";
+  const cleanPath = path.replace(/^\/+/, "");
+  return `${base}${cleanPath}`;
+}
+
+function assetHref(path = "") {
+  return routeHref(path);
+}
+
+function normalizeGeneratedUrl(url) {
+  if (!url) return "";
+  if (url.startsWith("/generated/")) return assetHref(url.slice(1));
+  return url;
+}
+
+function currentRoutePath() {
+  const base = import.meta.env.BASE_URL || "/";
+  let path = window.location.pathname;
+  if (base !== "/" && path.startsWith(base)) {
+    path = `/${path.slice(base.length)}`;
+  }
+  return path.replace(/\/+$/, "") || "/";
+}
 
 function splitFeatures(features) {
   return features
@@ -367,7 +392,7 @@ function buildSiteDraft(form, tone, output, imageInfo, generatedImage) {
     form,
     tone,
     imageInfo,
-    imageUrl: generatedImage?.url || defaultSiteDraft.imageUrl,
+    imageUrl: normalizeGeneratedUrl(generatedImage?.url) || defaultSiteDraft.imageUrl,
     generatedAt: new Date().toLocaleString("zh-CN", { hour12: false }),
     output: output || buildOutput(form, tone, imageInfo),
   };
@@ -470,7 +495,7 @@ function TemporarySite() {
   return (
     <main className="site-page">
       <header className="site-nav">
-        <a href="/" className="site-back"><i className="ri-arrow-left-line" />返回工作台</a>
+        <a href={routeHref()} className="site-back"><i className="ri-arrow-left-line" />返回工作台</a>
         <span>临时站点 · /site · {generatedAt}</span>
       </header>
 
@@ -481,9 +506,9 @@ function TemporarySite() {
           <p>{heroClaim}</p>
           <div className="site-hero-actions">
             <a href="#buy" className="site-primary">立即查看</a>
-            <a href="/detail" className="site-secondary">电商详情页</a>
-            <a href="/xhs" className="site-secondary">小红书种草图</a>
-            <a href="/" className="site-secondary">重新生成</a>
+            <a href={routeHref("detail/")} className="site-secondary">电商详情页</a>
+            <a href={routeHref("xhs/")} className="site-secondary">小红书种草图</a>
+            <a href={routeHref()} className="site-secondary">重新生成</a>
           </div>
         </div>
         <figure className="site-hero-media site-switch-media">
@@ -604,7 +629,7 @@ function DetailPage() {
   return (
     <main className="detail-page">
       <header className="site-nav">
-        <a href="/site" className="site-back"><i className="ri-arrow-left-line" />返回临时站</a>
+        <a href={routeHref("site/")} className="site-back"><i className="ri-arrow-left-line" />返回临时站</a>
         <span>电商详情页 · {form.brandName}</span>
       </header>
       <section className="detail-hero">
@@ -663,7 +688,7 @@ function XhsPage() {
   return (
     <main className="xhs-page">
       <header className="site-nav">
-        <a href="/site" className="site-back"><i className="ri-arrow-left-line" />返回临时站</a>
+        <a href={routeHref("site/")} className="site-back"><i className="ri-arrow-left-line" />返回临时站</a>
         <span>小红书种草图 · {form.brandName}</span>
       </header>
       <section className="xhs-board">
@@ -706,6 +731,7 @@ function Workbench() {
   const fileInputRef = useRef(null);
 
   const stageDone = useMemo(() => Math.floor(progress / 20), [progress]);
+  const generatedImageUrl = normalizeGeneratedUrl(generatedImage?.url);
 
   function update(field, value) {
     setForm((current) => ({ ...current, [field]: value }));
@@ -831,7 +857,7 @@ function Workbench() {
     const siteImageInfo = hasProductInput ? imageInfo : null;
     const currentOutput = hasProductInput ? (output || buildOutput(siteForm, siteTone, siteImageInfo)) : buildOutput(siteForm, siteTone, null);
     window.localStorage.setItem(siteStorageKey, JSON.stringify(buildSiteDraft(siteForm, siteTone, currentOutput, siteImageInfo, hasProductInput ? generatedImage : null)));
-    window.location.href = "/site";
+    window.location.href = routeHref("site/");
   }
 
   async function copyAll() {
@@ -983,7 +1009,7 @@ function Workbench() {
         <div className="top-actions">
           <button className="ghost-button" onClick={() => notify("快照已保存到当前会话")}><i className="ri-archive-line" /><span>保存快照</span></button>
           <button className="ghost-button image-entry-button" onClick={openTemporarySite}>
-            <img src={generatedImage?.url || "/generated/image2-1782386965106-wide.png"} alt="临时站点图片入口" />
+            <img src={generatedImageUrl || assetHref("generated/image2-1782386965106-wide.png")} alt="临时站点图片入口" />
             <span>图片入口</span>
           </button>
           <button className="primary-button" onClick={runGeneration} disabled={status === "Running" || status === "Image2"}><i className="ri-sparkling-2-line" /><span>开始生成</span></button>
@@ -1233,9 +1259,9 @@ function Workbench() {
                 <span>{image2Status}</span>
                 {image2Error ? <small>{image2Error}</small> : null}
               </div>
-              {generatedImage ? (
-                <a href={generatedImage.url} target="_blank" rel="noreferrer">
-                  <img src={generatedImage.url} alt="Image2 生成商品主图" />
+              {generatedImageUrl ? (
+                <a href={generatedImageUrl} target="_blank" rel="noreferrer">
+                  <img src={generatedImageUrl} alt="Image2 生成商品主图" />
                 </a>
               ) : (
                 <div className="image2-placeholder"><i className="ri-image-2-line" /></div>
@@ -1257,7 +1283,7 @@ function Workbench() {
             <div className="download-band">
               <button className="download-button" onClick={downloadCopy}><i className="ri-download-2-line" />下载文案</button>
               <button className="ghost-on-pink image-link-action" onClick={openTemporarySite}>
-                <img src={generatedImage?.url || "/generated/image2-1782386965106-wide.png"} alt="图片入口" />
+                <img src={generatedImageUrl || assetHref("generated/image2-1782386965106-wide.png")} alt="图片入口" />
                 图片入口
               </button>
               <button className="ghost-on-pink" onClick={copyAll}><i className="ri-file-copy-line" />复制全文</button>
@@ -1274,8 +1300,9 @@ function Workbench() {
 }
 
 export function App() {
-  if (window.location.pathname === "/site") return <TemporarySite />;
-  if (window.location.pathname === "/detail") return <DetailPage />;
-  if (window.location.pathname === "/xhs") return <XhsPage />;
+  const routePath = currentRoutePath();
+  if (routePath === "/site") return <TemporarySite />;
+  if (routePath === "/detail") return <DetailPage />;
+  if (routePath === "/xhs") return <XhsPage />;
   return <Workbench />;
 }
